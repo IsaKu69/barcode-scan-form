@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>ฟอร์มสแกนบาร์โค้ด</title>
+  <script src="https://unpkg.com/@zxing/library@latest"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    input { font-size: 16px; padding: 8px; width: 80%; margin-bottom: 10px; }
+    button { font-size: 16px; padding: 8px 16px; margin-right: 10px; }
+    video { width: 100%; max-width: 400px; margin-top: 10px; display: none; }
+  </style>
+</head>
+<body>
+  <h2>📦 ฟอร์มสแกนบาร์โค้ด</h2>
+
+  <label for="barcode">รหัสบาร์โค้ด:</label><br>
+  <input type="text" id="barcode" readonly><br>
+
+  <button onclick="startScan()">📷 Scan</button>
+  <button onclick="submitData()">✅ Submit</button>
+
+  <video id="preview"></video>
+
+  <script>
+    const codeReader = new ZXing.BrowserBarcodeReader();
+    const videoElement = document.getElementById('preview');
+
+    async function startScan() {
+      videoElement.style.display = 'block';
+      document.getElementById('barcode').value = '';
+
+      try {
+        await codeReader.decodeFromVideoDevice(null, videoElement, (result, err) => {
+          if (result) {
+            document.getElementById('barcode').value = result.text;
+            codeReader.reset();
+            videoElement.style.display = 'none';
+          }
+        });
+      } catch (err) {
+        alert('ไม่สามารถเปิดกล้องได้: ' + err);
+      }
+    }
+
+    function submitData() {
+      const barcode = document.getElementById('barcode').value;
+      if (!barcode) {
+        alert('กรุณาสแกนก่อนส่ง');
+        return;
+      }
+
+      // ——————————————
+      // ใส่ URL Google Apps Script ที่คุณให้มาได้ตรงนี้
+      fetch("https://script.google.com/macros/s/AKfycbwrCZC2Fa2kLWyreD32n6oZ-UCyM1yxriLuc4ogMnmWtk1YNojvl6KyfzRDxY0JLuqO/exec", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ barcode })
+      })
+      .then(res => res.text())
+      .then(res => {
+        alert('✅ ส่งข้อมูลแล้ว');
+        document.getElementById('barcode').value = '';
+      })
+      .catch(err => {
+        alert('❌ ส่งข้อมูลไม่สำเร็จ: ' + err);
+      });
+    }
+  </script>
+</body>
+</html>
